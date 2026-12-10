@@ -1,5 +1,10 @@
 // Dimuat SETELAH script.js. Menimpa handler lokal dengan versi Supabase.
 (function () {
+  // Toast tampil lebih lama untuk pesan panjang
+  window.toast = function (m) {
+    var t = $("toast"); t.textContent = m; t.classList.add("show");
+    clearTimeout(window._tt); window._tt = setTimeout(function () { t.classList.remove("show"); }, Math.max(2400, String(m).length * 80));
+  };
   if (!window.supabase || !window.SUPABASE_URL || SUPABASE_URL.indexOf("YOUR-") > -1) {
     console.warn("Supabase belum dikonfigurasi: isi config.js");
     return;
@@ -57,7 +62,7 @@
     var w = window.open("about:blank", "_blank"); // dibuka sinkron agar tidak diblokir popup blocker
     o.id = genId();
     var r = await sb.from("orders").insert(o);
-    if (r.error) { if (w) w.close(); console.error(r.error); return toast("Gagal menyimpan pesanan"); }
+    if (r.error) { if (w) w.close(); console.error(r.error); return toast("Gagal menyimpan pesanan: " + String(r.error.message || r.error.code).slice(0, 110)); }
     $("sid").value = o.id; toast("Pesanan dibuat: " + o.id);
     var url = "https://wa.me/" + WA + "?text=" + encodeURIComponent(text + "\n\u2022 No. Pesanan: " + o.id);
     if (w) w.location.href = url; else window.location.href = url;
