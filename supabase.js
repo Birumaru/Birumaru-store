@@ -4,7 +4,15 @@
     console.warn("Supabase belum dikonfigurasi: isi config.js");
     return;
   }
-  var sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY), user = null, ch = null;
+  var base = String(SUPABASE_URL).trim();
+  try { base = new URL(base).origin; } catch (e) {} // buang garis miring di akhir dan path tambahan
+  var cfgErr = "";
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.(co|in|net)$/i.test(base))
+    cfgErr = "URL di config.js salah (terbaca: " + base + "). Harus berbentuk https://xxxx.supabase.co";
+  else if (!/^(sb_publishable_|eyJ)/.test(String(SUPABASE_ANON_KEY).trim()))
+    cfgErr = "Key di config.js salah. Pakai Publishable key (sb_publishable_...) atau anon key.";
+  if (cfgErr) console.error(cfgErr);
+  var sb = window.supabase.createClient(base, String(SUPABASE_ANON_KEY).trim()), user = null, ch = null;
 
   // ---------- Sesi ----------
   function sync(session) {
@@ -21,6 +29,7 @@
   $("lsubmit").onclick = async function () {
     var err = $("lerr"), email = $("lemail").value.trim().toLowerCase(), pw = $("lpass").value, name = $("lname").value.trim();
     err.textContent = "";
+    if (cfgErr) return err.textContent = cfgErr;
     if (!/^\S+@\S+\.\S+$/.test(email)) return err.textContent = "Format email tidak valid.";
     if (pw.length < 8) return err.textContent = "Kata sandi minimal 8 karakter.";
     if (reg) {
@@ -43,6 +52,7 @@
     return "BMS-" + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).slice(2, 5).toUpperCase();
   }
   async function send(o, text) {
+    if (cfgErr) return toast(cfgErr);
     if (!user) { toast("Masuk dulu untuk memesan"); location.hash = "login"; return; }
     var w = window.open("about:blank", "_blank"); // dibuka sinkron agar tidak diblokir popup blocker
     o.id = genId();
