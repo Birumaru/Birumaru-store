@@ -16,6 +16,8 @@ nav{display:flex;align-items:center;justify-content:space-between;height:60px}
 .ores select{margin-top:10px}
 body.checkout .hero,body.checkout section:not(#checkout){display:none}
 body:not(.checkout) #checkout{display:none}
+body.login .hero,body.login section:not(#login){display:none}
+body:not(.login) #login{display:none}
 nav ul{display:flex;gap:18px;list-style:none;padding:0}
 nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:.92rem}
 nav a:hover{color:var(--primary)}

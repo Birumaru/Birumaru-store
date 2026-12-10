@@ -1,5 +1,5 @@
 // GANTI nomor WhatsApp admin (format internasional tanpa +)
-var WA="6285380300492";
+var WA="6285280300492";
 var PKGS=[["125 VP",15000],["420 VP",50000],["700 VP",80000],["1.375 VP",150000],["2.400 VP",250000],["4.000 VP",400000],["8.150 VP",800000]];
 var RANKS=["Iron","Bronze","Silver","Gold","Platinum","Diamond","Ascendant","Immortal","Radiant"];
 var COST=[15000,20000,30000,45000,65000,90000,130000,250000];
@@ -123,10 +123,61 @@ function renderTPay(){
 }
 TP.forEach(function(p,i){var b=document.createElement("button");b.type="button";b.className="pkg";b.innerHTML="<b>"+p.n+"</b>";b.onclick=function(){tIdx=i;renderTPay()};$("tpaym").appendChild(b)});
 renderTPay();
+var USERS_K="bms_users",SESS_K="bms_user",reg=false;
+function lsGet(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+async function hashPw(pw,salt){
+  var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(salt+":"+pw));
+  return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+}
+function curUser(){return lsGet(SESS_K,null)}
+function setMode(r){
+  reg=r;$("ltitle").textContent=r?"Daftar Akun":"Masuk";
+  $("lsubmit").textContent=r?"Daftar":"Masuk";
+  $("nameRow").hidden=!r;$("lerr").textContent="";
+  $("lswtxt").textContent=r?"Sudah punya akun?":"Belum punya akun?";
+  $("lsw").textContent=r?"Masuk":"Daftar";
+  $("lpass").autocomplete=r?"new-password":"current-password";
+}
+function applyUser(){
+  var u=curUser(),b=$("loginbtn");
+  b.textContent=u?"Keluar":"Masuk";b.title=u?("Masuk sebagai "+u.name):"";
+  if(u){if(!$("tsender").value)$("tsender").value=u.name;if(!$("jsender").value)$("jsender").value=u.name}
+}
+$("lsw").onclick=function(){setMode(!reg)};
+$("lshow").onclick=function(){var p=$("lpass"),s=p.type==="password";p.type=s?"text":"password";this.textContent=s?"Sembunyi":"Lihat"};
+$("loginbtn").onclick=function(e){
+  if(curUser()){e.preventDefault();try{localStorage.removeItem(SESS_K)}catch(x){}applyUser();toast("Kamu sudah keluar")}
+};
+$("lsubmit").onclick=async function(){
+  var err=$("lerr"),email=$("lemail").value.trim().toLowerCase(),pw=$("lpass").value,name=$("lname").value.trim();
+  err.textContent="";
+  if(!(window.crypto&&crypto.subtle))return err.textContent="Browser tidak mendukung fitur keamanan yang dibutuhkan.";
+  if(!/^\S+@\S+\.\S+$/.test(email))return err.textContent="Format email tidak valid.";
+  if(pw.length<8)return err.textContent="Kata sandi minimal 8 karakter.";
+  var users=lsGet(USERS_K,{});
+  if(reg){
+    if(name.length<2)return err.textContent="Isi nama kamu.";
+    if(users[email])return err.textContent="Email sudah terdaftar. Silakan masuk.";
+    var salt=Math.random().toString(36).slice(2);
+    users[email]={name:name,salt:salt,h:await hashPw(pw,salt)};
+    if(!lsSet(USERS_K,users))return err.textContent="Penyimpanan browser tidak tersedia.";
+  }else{
+    var u=users[email];
+    if(!u||u.h!==await hashPw(pw,u.salt))return err.textContent="Email atau kata sandi salah.";
+  }
+  lsSet(SESS_K,{email:email,name:users[email].name});
+  $("lpass").value="";applyUser();toast("Selamat datang, "+users[email].name);location.hash="topup";
+};
+["lname","lemail","lpass"].forEach(function(i){$(i).addEventListener("keydown",function(e){if(e.key==="Enter")$("lsubmit").click()})});
+applyUser();
 function route(){
+  if(location.hash==="#login"&&curUser()){location.hash="topup";return}
   var ck=location.hash==="#checkout";
   if(ck&&!jokiTotal()){location.hash="joki";return}
   document.body.classList.toggle("checkout",ck);
+  var lg=location.hash==="#login";document.body.classList.toggle("login",lg);
+  if(lg){setMode(false);window.scrollTo(0,0)}
   if(ck){$("clabel").textContent=$("jlabel").textContent;$("cprice").textContent=$("jprice").textContent;renderPay();window.scrollTo(0,0)}
   else if(location.hash.length>1){var el=document.getElementById(location.hash.slice(1));if(el)el.scrollIntoView()}
 }
